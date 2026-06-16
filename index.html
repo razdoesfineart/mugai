@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mugai — Nothing Outside the Self</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;700&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Exo 2',sans-serif;background:#0a0a0f;color:#e8e4d9;min-height:100vh;}
+  .app-shell{max-width:900px;margin:0 auto;padding:20px;}
+  .mw{background:#0a0a0f;border-radius:16px;border:1px solid #1e1e2e;color:#e8e4d9;overflow:hidden;}
+  .mhdr{background:#0d0d14;border-bottom:1px solid #1e1e2e;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+  .mkanji{font-size:24px;color:#c8a96e;font-weight:300;letter-spacing:2px;}
+  .mname{font-size:10px;font-weight:500;letter-spacing:5px;color:#5a5870;text-transform:uppercase;}
+  .msub{font-size:9px;color:#3a3850;letter-spacing:3px;text-transform:uppercase;margin-top:1px;}
+  .sbar{display:flex;gap:14px;align-items:center;}
+  .sval{font-size:14px;font-weight:500;color:#e8e4d9;}
+  .sval.pos{color:#4ecb8d;}.sval.neg{color:#e05c6a;}
+  .slbl{font-size:9px;color:#5a5870;letter-spacing:2px;text-transform:uppercase;}
+  .sdiv{width:1px;height:26px;background:#1e1e2e;}
+  .tabs{display:flex;border-bottom:1px solid #1e1e2e;background:#0d0d14;overflow-x:auto;}
+  .tab{flex:1;min-width:90px;padding:11px;font-family:'Exo 2',sans-serif;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:#5a5870;background:none;border:none;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;}
+  .tab.active{color:#c8a96e;border-bottom-color:#c8a96e;}
+  .pane{display:none;}.pane.active{display:block;}
+
+  .auth-wrap{padding:32px;background:#09090e;min-height:480px;display:flex;align-items:center;justify-content:center;}
+  .auth-box{width:100%;max-width:380px;}
+  .auth-toggle{display:flex;gap:4px;margin-bottom:22px;background:#13131e;border-radius:8px;padding:3px;}
+  .auth-toggle button{flex:1;background:none;border:none;color:#5a5870;font-family:'Exo 2',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;padding:9px;border-radius:6px;cursor:pointer;transition:all .15s;}
+  .auth-toggle button.active{background:#1e1810;color:#c8a96e;}
+  .auth-label{font-size:9px;letter-spacing:2px;color:#5a5870;text-transform:uppercase;margin-bottom:6px;}
+  .auth-input{width:100%;background:#13131e;border:1px solid #1e1e2e;color:#e8e4d9;font-family:'Exo 2',sans-serif;font-size:13px;padding:11px 12px;border-radius:7px;outline:none;transition:border .15s;margin-bottom:12px;}
+  .auth-input:focus{border-color:#c8a96e;}
+  .auth-input::placeholder{color:#3a3850;}
+  .auth-btn{width:100%;background:#c8a96e;border:none;color:#0a0a0f;font-family:'Exo 2',sans-serif;font-size:11px;font-weight:700;letter-spacing:4px;text-transform:uppercase;padding:13px;border-radius:7px;cursor:pointer;transition:all .12s;}
+  .auth-btn:hover{background:#d4b87e;}.auth-btn:active{transform:scale(.98);}
+  .auth-btn:disabled{opacity:.4;cursor:not-allowed;}
+  .auth-error{background:#2a1215;border:1px solid #3a1a1e;color:#e05c6a;font-size:10px;padding:8px 12px;border-radius:6px;margin-bottom:12px;letter-spacing:.5px;}
+  .auth-success{background:#0e1e18;border:1px solid #0e2a1e;color:#4ecb8d;font-size:10px;padding:8px 12px;border-radius:6px;margin-bottom:12px;letter-spacing:.5px;}
+  .auth-hint{font-size:10px;color:#3a3850;line-height:1.7;margin-bottom:20px;}
+
+  .pgrid{display:grid;grid-template-columns:1fr 1fr;min-height:480px;}
+  @media (max-width:700px){.pgrid{grid-template-columns:1fr;}}
+  .pleft{border-right:1px solid #1e1e2e;padding:20px;}
+  @media (max-width:700px){.pleft{border-right:none;border-bottom:1px solid #1e1e2e;}}
+  .pright{padding:20px;background:#09090e;overflow-y:auto;max-height:480px;}
+  .ptitle{font-size:9px;letter-spacing:4px;color:#5a5870;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+  .ptitle::after{content:'';flex:1;height:1px;background:#1e1e2e;}
+  .cfield{margin-bottom:14px;}
+  .clbl{font-size:10px;color:#5a5870;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+  .sbttns{display:flex;gap:5px;flex-wrap:wrap;}
+  .sbtn{background:#13131e;border:1px solid #1e1e2e;color:#5a5870;font-family:'Exo 2',sans-serif;font-size:10px;padding:5px 10px;border-radius:5px;cursor:pointer;transition:all .12s;letter-spacing:1px;}
+  .sbtn:hover{border-color:#c8a96e;color:#c8a96e;}
+  .sbtn.active{background:#1e1810;border-color:#c8a96e;color:#c8a96e;}
+  .gut-row{display:flex;align-items:center;gap:10px;}
+  input[type=range].mslider{-webkit-appearance:none;flex:1;height:2px;background:#1e1e2e;outline:none;border-radius:2px;}
+  input[type=range].mslider::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#c8a96e;cursor:pointer;border:2px solid #0a0a0f;}
+  .gut-num{font-size:16px;font-weight:700;color:#c8a96e;min-width:20px;text-align:right;}
+  .logbtn{width:100%;background:#c8a96e;border:none;color:#0a0a0f;font-family:'Exo 2',sans-serif;font-size:11px;font-weight:700;letter-spacing:4px;text-transform:uppercase;padding:12px;border-radius:7px;cursor:pointer;margin-top:8px;transition:all .12s;}
+  .logbtn:hover{background:#d4b87e;}.logbtn:active{transform:scale(.98);}
+  .logbtn:disabled{opacity:.4;cursor:not-allowed;}
+  .auto-box{background:#13131e;border:1px solid #1e1e2e;border-radius:8px;padding:12px;margin-bottom:12px;}
+  .auto-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .auto-val{font-size:18px;font-weight:700;}
+  .auto-lbl{font-size:9px;color:#5a5870;letter-spacing:1px;text-transform:uppercase;margin-top:2px;}
+  .mood-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .sync-row{display:flex;align-items:center;gap:6px;font-size:9px;color:#3a3850;letter-spacing:1px;margin-top:10px;justify-content:center;}
+  .sync-dot{width:6px;height:6px;border-radius:50%;background:#4ecb8d;}
+  .sync-dot.syncing{background:#c8a96e;animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+  .statsrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px 20px;border-bottom:1px solid #1e1e2e;background:#0d0d14;}
+  @media (max-width:600px){.statsrow{grid-template-columns:repeat(2,1fr);}}
+  .stcard{background:#13131e;border-radius:7px;padding:10px 12px;}
+  .stval{font-size:18px;font-weight:700;color:#e8e4d9;}
+  .stval.pos{color:#4ecb8d;}
+  .stlbl{font-size:9px;color:#5a5870;letter-spacing:1px;text-transform:uppercase;margin-top:2px;}
+  .logpane{padding:18px 20px;background:#09090e;min-height:400px;}
+  .lentry{background:#13131e;border:1px solid #1e1e2e;border-radius:7px;padding:11px 13px;margin-bottom:7px;}
+  .lentry-top{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;}
+  .ltime{font-size:10px;color:#5a5870;letter-spacing:1px;white-space:nowrap;}
+  .lmeta{display:flex;gap:5px;flex-wrap:wrap;}
+  .lpill{font-size:9px;padding:2px 7px;border-radius:4px;letter-spacing:1px;text-transform:uppercase;}
+  .lg{background:#1e1810;color:#c8a96e;border:1px solid #2e2010;}
+  .ls{background:#13131e;color:#5a5870;border:1px solid #1e1e2e;}
+  .lout{font-size:11px;font-weight:500;text-align:right;}
+  .lout.pos{color:#4ecb8d;}.lout.neg{color:#e05c6a;}.lout.open{color:#5a5870;}
+  .outcome-row{display:flex;gap:5px;margin-top:8px;padding-top:8px;border-top:1px solid #1e1e2e;}
+  .obtn{flex:1;background:#13131e;border:1px solid #1e1e2e;color:#5a5870;font-family:'Exo 2',sans-serif;font-size:9px;letter-spacing:2px;text-transform:uppercase;padding:6px;border-radius:5px;cursor:pointer;transition:all .12s;text-align:center;}
+  .obtn:hover{border-color:#2e2e44;}
+  .obtn.ow{background:#0e1e18;border-color:#4ecb8d;color:#4ecb8d;}
+  .obtn.ol{background:#2a1215;border-color:#e05c6a;color:#e05c6a;}
+  .obtn.ob{background:#1e1810;border-color:#c8a96e;color:#c8a96e;}
+
+  .ai-pane{padding:0;background:#09090e;min-height:480px;}
+  .ai-header{padding:16px 20px;border-bottom:1px solid #1e1e2e;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+  .ai-badge{font-size:9px;padding:2px 8px;border-radius:4px;letter-spacing:2px;text-transform:uppercase;background:#1a0d2e;color:#a78bfa;border:1px solid #2e1a4e;}
+  .analyze-btn{background:#1a0d2e;border:1px solid #2e1a4e;color:#a78bfa;font-family:'Exo 2',sans-serif;font-size:9px;font-weight:700;letter-spacing:3px;text-transform:uppercase;padding:8px 16px;border-radius:6px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:6px;}
+  .analyze-btn:hover{background:#2e1a4e;border-color:#a78bfa;}
+  .analyze-btn:disabled{opacity:.4;cursor:not-allowed;}
+  .ai-body{padding:20px;}
+  .ai-empty{text-align:center;padding:60px 20px;}
+  .ai-empty-kanji{font-size:36px;color:#1e1e2e;margin-bottom:16px;}
+  .ai-empty-text{font-size:10px;color:#3a3850;letter-spacing:2px;text-transform:uppercase;line-height:2;}
+  .ai-thinking{display:flex;align-items:center;gap:10px;padding:20px;background:#13131e;border:1px solid #1e1e2e;border-radius:8px;margin-bottom:16px;}
+  .ai-dot{width:6px;height:6px;border-radius:50%;background:#a78bfa;animation:aidot 1.2s ease-in-out infinite;}
+  .ai-dot:nth-child(2){animation-delay:.2s;}
+  .ai-dot:nth-child(3){animation-delay:.4s;}
+  @keyframes aidot{0%,80%,100%{opacity:.2;transform:scale(.8);}40%{opacity:1;transform:scale(1);}}
+  .ai-thinking-text{font-size:10px;color:#5a5870;letter-spacing:2px;text-transform:uppercase;}
+  .ai-report{background:#13131e;border:1px solid #2e1a4e;border-radius:10px;padding:18px;margin-bottom:14px;}
+  .ai-report-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #1e1e2e;flex-wrap:wrap;gap:6px;}
+  .ai-report-title{font-size:10px;letter-spacing:3px;color:#a78bfa;text-transform:uppercase;}
+  .ai-report-meta{font-size:9px;color:#3a3850;}
+  .ai-section{margin-bottom:14px;}
+  .ai-section-label{font-size:9px;letter-spacing:3px;color:#5a5870;text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+  .ai-section-label::after{content:'';flex:1;height:1px;background:#1e1e2e;}
+  .finding-card{background:#0d0d14;border-radius:7px;padding:12px;margin-bottom:8px;border-left:2px solid #2e1a4e;}
+  .finding-card.crit{border-left-color:#e05c6a;}
+  .finding-card.warn{border-left-color:#c8a96e;}
+  .finding-card.edge{border-left-color:#4ecb8d;}
+  .finding-hl{font-size:12px;font-weight:500;color:#e8e4d9;margin-bottom:4px;}
+  .finding-body{font-size:11px;color:#7a7890;line-height:1.6;}
+  .stat-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+  .chip{font-size:10px;padding:3px 8px;border-radius:4px;font-weight:500;}
+  .chip-red{background:#2a1215;color:#e05c6a;}
+  .chip-green{background:#0e1e18;color:#4ecb8d;}
+  .chip-gold{background:#1e1810;color:#c8a96e;}
+
+  .toast-wrap{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:999;pointer-events:none;}
+  .toast{background:#c8a96e;color:#0a0a0f;font-family:'Exo 2',sans-serif;font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;padding:10px 18px;border-radius:7px;opacity:0;transform:translateY(-8px);transition:all .25s;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.4);}
+  .toast.show{opacity:1;transform:translateY(0);}
+  .tx-entry{background:#13131e;border:1px solid #1e1e2e;border-radius:7px;padding:10px 12px;margin-bottom:6px;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;}
+  .tx-plat{font-size:9px;padding:2px 6px;border-radius:4px;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;}
+  .tx-token{font-size:11px;font-weight:500;color:#e8e4d9;}
+  .tx-time{font-size:9px;color:#3a3850;margin-top:1px;}
+  .tx-pnl{font-size:11px;font-weight:500;text-align:right;}
+  .tx-pnl.open{color:#5a5870;}
+  .empty-state{text-align:center;padding:36px 20px;color:#3a3850;font-size:10px;letter-spacing:2px;text-transform:uppercase;line-height:2;}
+  .sec-row{font-size:9px;color:#3a3850;letter-spacing:1px;text-align:center;margin-top:8px;}
+  .spin{display:inline-block;animation:sp .7s linear infinite;}
+  @keyframes sp{to{transform:rotate(360deg);}}
+  .wallet-row{display:flex;gap:8px;margin-bottom:8px;}
+  .wallet-row input{flex:1;}
+  .small-btn{background:#13131e;border:1px solid #1e1e2e;color:#5a5870;font-family:'Exo 2',sans-serif;font-size:10px;padding:9px 14px;border-radius:7px;cursor:pointer;white-space:nowrap;}
+  .small-btn:hover{border-color:#c8a96e;color:#c8a96e;}
+  .footer-note{text-align:center;padding:16px;font-size:9px;color:#2a2a3a;letter-spacing:2px;text-transform:uppercase;}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <div class="mw" id="root">
+    <div class="mhdr">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="mkanji">無外</div>
+        <div><div class="mname">Mugai</div><div class="msub">Nothing outside the self</div></div>
+      </div>
+      <div id="hdr-right" class="sbar" style="display:none;">
+        <div><div class="sval" id="hdr-count">0</div><div class="slbl">Logged</div></div>
+        <div class="sdiv"></div>
+        <div><div class="sval pos" id="hdr-wr">—</div><div class="slbl">Win rate</div></div>
+      </div>
+    </div>
+
+    <div id="screen-login">
+      <div class="auth-wrap">
+        <div class="auth-box">
+          <div class="auth-toggle">
+            <button id="toggle-signin" class="active" onclick="setAuthMode('signin')">Sign in</button>
+            <button id="toggle-signup" onclick="setAuthMode('signup')">Create account</button>
+          </div>
+          <div class="auth-hint" id="auth-hint">Your trades sync across every device once you sign in. Only sleep and gut score are typed by hand — everything else pulls from chain.</div>
+          <div id="auth-error-box"></div>
+          <div class="auth-label">Email</div>
+          <input class="auth-input" id="auth-email" type="email" placeholder="you@example.com">
+          <div class="auth-label">Password</div>
+          <input class="auth-input" id="auth-password" type="password" placeholder="••••••••">
+          <button class="auth-btn" id="auth-submit-btn" onclick="submitAuth()">Sign in</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-wallet-setup" style="display:none;">
+      <div class="auth-wrap">
+        <div class="auth-box">
+          <div class="auth-label">Connect a wallet to track</div>
+          <div class="auth-hint">Paste your public Solana wallet address. Mugai reads it via Helius — read-only, no connection, no signing needed.</div>
+          <input class="auth-input" id="ws-wallet" placeholder="Wallet address (e.g. 7iJiJao...)">
+          <input class="auth-input" id="ws-helius" type="password" placeholder="Helius API key">
+          <button class="auth-btn" onclick="saveWalletSetup()">Save and continue</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="main-screen" style="display:none;">
+      <div class="tabs">
+        <button class="tab active" onclick="sw('capture',this)">Pre-trade</button>
+        <button class="tab" onclick="sw('log',this)">Trade log</button>
+        <button class="tab" onclick="sw('patterns',this)">AI patterns</button>
+        <button class="tab" onclick="sw('account',this)">Account</button>
+      </div>
+
+      <div id="tab-capture" class="pane active">
+        <div class="pgrid">
+          <div class="pleft">
+            <div class="ptitle">State capture</div>
+            <div class="cfield">
+              <div class="clbl">Sleep last night</div>
+              <div class="sbttns">
+                <button class="sbtn" onclick="pick(this,'sleep','&lt;4h',1)">under 4h</button>
+                <button class="sbtn" onclick="pick(this,'sleep','4–6h',2)">4–6h</button>
+                <button class="sbtn" onclick="pick(this,'sleep','6–7h',3)">6–7h</button>
+                <button class="sbtn" onclick="pick(this,'sleep','7–8h',4)">7–8h</button>
+                <button class="sbtn" onclick="pick(this,'sleep','8h+',5)">8h+</button>
+              </div>
+            </div>
+            <div class="cfield">
+              <div class="clbl">Gut conviction</div>
+              <div class="gut-row">
+                <input type="range" min="1" max="10" value="5" step="1" class="mslider" id="gut-slider" oninput="S.gut=+this.value;document.getElementById('gut-num').textContent=this.value;">
+                <div class="gut-num" id="gut-num">5</div>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:9px;color:#3a3850;letter-spacing:1px;text-transform:uppercase;margin-top:3px;"><span>No feel</span><span>Absolutely sure</span></div>
+            </div>
+            <div class="auto-box">
+              <div class="clbl" style="margin-bottom:8px;">Auto-detected today</div>
+              <div class="auto-grid">
+                <div><div class="auto-val" id="auto-trades">0</div><div class="auto-lbl">Trades</div></div>
+                <div><div class="auto-val" id="auto-pnl">0.00</div><div class="auto-lbl">Session PnL</div></div>
+              </div>
+            </div>
+            <div class="cfield">
+              <div class="clbl">Internal state</div>
+              <div class="mood-grid">
+                <button class="sbtn" style="text-align:center;padding:9px;" onclick="pick(this,'mood','focused')"><i class="ti ti-eye" aria-hidden="true" style="font-size:14px;display:block;margin-bottom:3px;"></i>Focused</button>
+                <button class="sbtn" style="text-align:center;padding:9px;" onclick="pick(this,'mood','restless')"><i class="ti ti-flame" aria-hidden="true" style="font-size:14px;display:block;margin-bottom:3px;"></i>Restless</button>
+                <button class="sbtn" style="text-align:center;padding:9px;" onclick="pick(this,'mood','fatigued')"><i class="ti ti-moon" aria-hidden="true" style="font-size:14px;display:block;margin-bottom:3px;"></i>Fatigued</button>
+                <button class="sbtn" style="text-align:center;padding:9px;" onclick="pick(this,'mood','chasing')"><i class="ti ti-bolt" aria-hidden="true" style="font-size:14px;display:block;margin-bottom:3px;"></i>Chasing</button>
+              </div>
+            </div>
+            <button class="logbtn" id="log-btn" onclick="logTrade()">Log this trade</button>
+            <div class="sync-row"><div class="sync-dot" id="sync-dot"></div><span id="sync-label">Synced to account</span></div>
+          </div>
+          <div class="pright">
+            <div class="ptitle">Recent wallet activity</div>
+            <div id="recent-tx"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-log" class="pane">
+        <div class="statsrow">
+          <div class="stcard"><div class="stval" id="st-total">0</div><div class="stlbl">Total logged</div></div>
+          <div class="stcard"><div class="stval pos" id="st-wr">—</div><div class="stlbl">Win rate</div></div>
+          <div class="stcard"><div class="stval" id="st-gut">—</div><div class="stlbl">Avg gut on wins</div></div>
+          <div class="stcard"><div class="stval" id="st-pending">0</div><div class="stlbl">Pending</div></div>
+        </div>
+        <div class="logpane" id="log-pane"></div>
+      </div>
+
+      <div id="tab-patterns" class="pane">
+        <div class="ai-pane">
+          <div class="ai-header">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="ai-badge"><i class="ti ti-sparkles" aria-hidden="true" style="font-size:11px;margin-right:4px;"></i>Claude AI</div>
+              <div style="font-size:10px;color:#5a5870;letter-spacing:1px;">Pattern analysis on synced data</div>
+            </div>
+            <button class="analyze-btn" id="analyze-btn" onclick="runAnalysis()">
+              <i class="ti ti-brain" aria-hidden="true" style="font-size:13px;"></i>
+              Analyze my trades
+            </button>
+          </div>
+          <div class="ai-body" id="ai-body">
+            <div class="ai-empty">
+              <div class="ai-empty-kanji">無</div>
+              <div class="ai-empty-text">Log trades and set outcomes<br>then hit Analyze</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-account" class="pane">
+        <div style="padding:24px;background:#09090e;min-height:400px;">
+          <div class="ptitle">Account</div>
+          <div style="background:#13131e;border:1px solid #1e1e2e;border-radius:8px;padding:16px;margin-bottom:14px;">
+            <div class="clbl">Signed in as</div>
+            <div style="font-size:13px;color:#e8e4d9;" id="acct-email">—</div>
+          </div>
+          <div style="background:#13131e;border:1px solid #1e1e2e;border-radius:8px;padding:16px;margin-bottom:14px;">
+            <div class="clbl">Tracked wallet</div>
+            <div class="wallet-row">
+              <input class="auth-input" id="acct-wallet" style="margin-bottom:0;" placeholder="Wallet address">
+              <button class="small-btn" onclick="updateWallet()">Update</button>
+            </div>
+            <div class="clbl" style="margin-top:10px;">Helius API key</div>
+            <div class="wallet-row">
+              <input class="auth-input" id="acct-helius" type="password" style="margin-bottom:0;" placeholder="Helius key">
+              <button class="small-btn" onclick="updateHelius()">Update</button>
+            </div>
+          </div>
+          <button class="small-btn" style="width:100%;color:#e05c6a;border-color:#3a1a1e;" onclick="signOut()">Sign out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer-note">無外 — every device, one truth</div>
+</div>
+
+<div class="toast-wrap"><div class="toast" id="toast">—</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL='https://xtyslngycuvpviukwpdm.supabase.co';
+const SUPABASE_KEY='sb_publishable_ACyY9abzxmtg7VxbdFLFbA_quDqFk2V';
+let sb=null;
+let authMode='signin';
+let session=null;
+let S={sleep:null,sleepLabel:'—',gut:5,mood:null};
+let WALLET_CFG={wallet:'',helius:''};
+let sessionTxs=[];
+let allTrades=[];
+
+const PLATFORMS=[
+  {name:'Pump.fun',prog:'6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P',color:'#c8a96e'},
+  {name:'PumpSwap',prog:'pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA',color:'#c8a96e'},
+  {name:'LetsBONK',prog:'LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj',color:'#4ecb8d'},
+  {name:'Boop.fun',prog:'boopkpWqe68MSxAqfYGhEZAFBQk6JeZB2Kgp8En5BPU',color:'#4ecb8d'},
+  {name:'Believe',prog:'BeLeVe7Q7pFtTBbSBME98iRvdMNqHcNQyV2VVhNBqHSz',color:'#4ecb8d'},
+  {name:'Moonshot',prog:'MoonCVVNZFSYkqNXP6bxHLPL6QQVzbLJCbRotERLp9X',color:'#5a5870'},
+  {name:'Photon',prog:'BSfD6SHZigAfDWSjzD5Q41jw8LmKwtmjskPH9XW1mrRW',color:'#c8a96e'},
+  {name:'GMGN AI',prog:'gmgn7xDyKHBNYNTqTDnkEqNx5UFCsWoABe1BYnFpump',color:'#a78bfa'},
+  {name:'Padre/Terminal',prog:'PadreGGFeeWallet1111111111111111111111111111',color:'#e09050'},
+  {name:'Bags',prog:'BagsXvMPHRMHDMXMGVS2E1g7ZZPdMQHNRFXw6HHnrCv',color:'#5a5870'},
+  {name:'Sugar',prog:'SugarMEMf5PsrCxDdW16y2PBNXJHiVK1c6MTHX35wqm',color:'#5a5870'},
+  {name:'Virl.fun',prog:'VirLKPg2VJnCCpRdz2MYBhzBMqDGjVGzDNhGAk2Hfnh',color:'#5a5870'},
+];
+
+function initSupabase(){
+  if(window.supabase&&window.supabase.createClient){
+    sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    checkSession();
+  }else{
+    setTimeout(initSupabase,200);
+  }
+}
+
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+
+function setAuthMode(mode){
+  authMode=mode;
+  document.getElementById('toggle-signin').classList.toggle('active',mode==='signin');
+  document.getElementById('toggle-signup').classList.toggle('active',mode==='signup');
+  document.getElementById('auth-submit-btn').textContent=mode==='signin'?'Sign in':'Create account';
+  document.getElementById('auth-hint').textContent=mode==='signin'
+    ?'Your trades sync across every device once you sign in.'
+    :'Creating an account takes seconds — no wallet connection ever required, just email and password.';
+  document.getElementById('auth-error-box').innerHTML='';
+}
+
+async function submitAuth(){
+  const email=document.getElementById('auth-email').value.trim();
+  const password=document.getElementById('auth-password').value;
+  const errBox=document.getElementById('auth-error-box');
+  errBox.innerHTML='';
+  if(!email||!password){errBox.innerHTML='<div class="auth-error">Enter email and password</div>';return;}
+  const btn=document.getElementById('auth-submit-btn');
+  btn.disabled=true;btn.textContent='Working...';
+  try{
+    let result;
+    if(authMode==='signup'){
+      result=await sb.auth.signUp({email,password});
+    }else{
+      result=await sb.auth.signInWithPassword({email,password});
+    }
+    if(result.error)throw result.error;
+    session=result.data.session;
+    if(!session&&authMode==='signup'){
+      errBox.innerHTML='<div class="auth-success">Check your email to confirm your account, then sign in.</div>';
+      btn.disabled=false;btn.textContent='Create account';
+      return;
+    }
+    await afterLogin();
+  }catch(e){
+    errBox.innerHTML=`<div class="auth-error">${e.message}</div>`;
+  }
+  btn.disabled=false;btn.textContent=authMode==='signin'?'Sign in':'Create account';
+}
+
+async function checkSession(){
+  const {data}=await sb.auth.getSession();
+  if(data.session){session=data.session;await afterLogin();}
+}
+
+async function afterLogin(){
+  document.getElementById('screen-login').style.display='none';
+  document.getElementById('hdr-right').style.display='flex';
+  document.getElementById('acct-email').textContent=session.user.email;
+  const {data:settings}=await sb.from('mugai_settings').select('*').eq('user_id',session.user.id).maybeSingle();
+  if(settings&&settings.wallet_address){
+    WALLET_CFG={wallet:settings.wallet_address,helius:settings.helius_key||''};
+    document.getElementById('acct-wallet').value=WALLET_CFG.wallet;
+    document.getElementById('acct-helius').value=WALLET_CFG.helius;
+    showMain();
+    fetchWallet();
+  }else{
+    document.getElementById('screen-wallet-setup').style.display='block';
+  }
+}
+
+async function saveWalletSetup(){
+  const wallet=document.getElementById('ws-wallet').value.trim();
+  const helius=document.getElementById('ws-helius').value.trim();
+  if(!wallet){showToast('Paste a wallet address');return;}
+  WALLET_CFG={wallet,helius};
+  await sb.from('mugai_settings').upsert({user_id:session.user.id,wallet_address:wallet,helius_key:helius,updated_at:new Date().toISOString()});
+  document.getElementById('screen-wallet-setup').style.display='none';
+  document.getElementById('acct-wallet').value=wallet;
+  document.getElementById('acct-helius').value=helius;
+  showMain();
+  fetchWallet();
+}
+
+async function updateWallet(){
+  const wallet=document.getElementById('acct-wallet').value.trim();
+  WALLET_CFG.wallet=wallet;
+  await sb.from('mugai_settings').upsert({user_id:session.user.id,wallet_address:wallet,helius_key:WALLET_CFG.helius,updated_at:new Date().toISOString()});
+  showToast('Wallet updated');
+  fetchWallet();
+}
+
+async function updateHelius(){
+  const helius=document.getElementById('acct-helius').value.trim();
+  WALLET_CFG.helius=helius;
+  await sb.from('mugai_settings').upsert({user_id:session.user.id,wallet_address:WALLET_CFG.wallet,helius_key:helius,updated_at:new Date().toISOString()});
+  showToast('Helius key updated');
+  fetchWallet();
+}
+
+async function signOut(){
+  await sb.auth.signOut();
+  session=null;
+  document.getElementById('main-screen').style.display='none';
+  document.getElementById('hdr-right').style.display='none';
+  document.getElementById('screen-wallet-setup').style.display='none';
+  document.getElementById('screen-login').style.display='block';
+  document.getElementById('auth-email').value='';
+  document.getElementById('auth-password').value='';
+}
+
+function showMain(){
+  document.getElementById('main-screen').style.display='block';
+  loadTradesFromCloud();
+}
+
+function pick(el,type,label,val){
+  const group=el.parentElement;
+  group.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  if(type==='sleep'){S.sleep=val;S.sleepLabel=label;}
+  if(type==='mood'){S.mood=label;}
+}
+
+async function fetchWallet(){
+  if(!WALLET_CFG.wallet||!WALLET_CFG.helius){renderRecent();return;}
+  try{
+    const url=`https://api.helius.xyz/v0/addresses/${WALLET_CFG.wallet}/transactions?api-key=${WALLET_CFG.helius}&limit=20&type=SWAP`;
+    const res=await fetch(url);
+    if(!res.ok)throw new Error('API '+res.status);
+    const data=await res.json();
+    const progSet=new Set(PLATFORMS.map(p=>p.prog));
+    sessionTxs=data.filter(tx=>(tx.accountData||[]).some(a=>progSet.has(a.account))).map(tx=>{
+      const plat=PLATFORMS.find(p=>(tx.accountData||[]).some(a=>a.account===p.prog));
+      const sw=tx.tokenTransfers?.[0]||{};
+      return{sig:tx.signature,time:tx.timestamp*1000,platform:plat?.name||'DEX',
+        token:sw.mint?.slice(0,8)||'?',side:sw.toUserAccount===WALLET_CFG.wallet?'buy':'sell',
+        solAmount:Math.abs((tx.nativeTransfers||[]).reduce((s,t)=>s+t.amount,0)/1e9).toFixed(3)};
+    });
+    updateAutoStats();renderRecent();
+  }catch(e){console.warn('Helius error',e);renderRecent();}
+}
+
+function platColor(name){return PLATFORMS.find(p=>p.name===name)?.color||'#5a5870';}
+function fmtTime(ts){const d=new Date(ts);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' '+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];}
+
+function updateAutoStats(){
+  const tod=new Date();tod.setHours(0,0,0,0);
+  const todTxs=sessionTxs.filter(t=>t.time>=tod.getTime());
+  document.getElementById('auto-trades').textContent=todTxs.length;
+  document.getElementById('auto-pnl').textContent='0.00';
+}
+
+function renderRecent(){
+  const el=document.getElementById('recent-tx');
+  if(!sessionTxs.length){el.innerHTML='<div class="empty-state">No memecoin swaps<br>detected recently</div>';return;}
+  el.innerHTML=sessionTxs.slice(0,7).map(tx=>`
+    <div class="tx-entry">
+      <div class="tx-plat" style="background:${platColor(tx.platform)}22;color:${platColor(tx.platform)};border:1px solid ${platColor(tx.platform)}44;">${tx.platform.split(' ')[0]}</div>
+      <div><div class="tx-token">${tx.token} <span style="font-size:9px;color:#3a3850;">${tx.side.toUpperCase()}</span></div><div class="tx-time">${fmtTime(tx.time)} · ${tx.solAmount} SOL</div></div>
+      <div class="tx-pnl open">—</div>
+    </div>`).join('');
+}
+
+async function loadTradesFromCloud(){
+  const {data,error}=await sb.from('mugai_trades').select('*').eq('user_id',session.user.id).order('ts',{ascending:false});
+  if(!error&&data)allTrades=data;
+  refreshStats();
+}
+
+async function logTrade(){
+  const btn=document.getElementById('log-btn');
+  const dot=document.getElementById('sync-dot');
+  const lbl=document.getElementById('sync-label');
+  btn.disabled=true;dot.classList.add('syncing');lbl.textContent='Syncing...';
+  const now=new Date();
+  const tod=new Date();tod.setHours(0,0,0,0);
+  const todTxs=sessionTxs.filter(t=>t.time>=tod.getTime());
+  const row={
+    id:Date.now(),user_id:session.user.id,ts:now.toISOString(),hour:now.getHours(),day:now.getDay(),
+    sleep_label:S.sleepLabel,sleep_val:S.sleep,session_trades:todTxs.length,session_pnl:0,
+    mood:S.mood,gut:S.gut,outcome:null
+  };
+  const {error}=await sb.from('mugai_trades').insert(row);
+  if(error){showToast('Sync failed');}else{showToast('Logged and synced');allTrades.unshift(row);refreshStats();}
+  btn.disabled=false;dot.classList.remove('syncing');lbl.textContent='Synced to account';
+}
+
+async function setOutcome(id,o){
+  const {error}=await sb.from('mugai_trades').update({outcome:o}).eq('id',id).eq('user_id',session.user.id);
+  if(!error){const e=allTrades.find(x=>x.id===id);if(e)e.outcome=o;refreshStats();showToast(o.toUpperCase());}
+}
+
+function refreshStats(){
+  const settled=allTrades.filter(e=>e.outcome&&e.outcome!=='be');
+  const wins=settled.filter(e=>e.outcome==='win').length;
+  const wr=settled.length?Math.round(wins/settled.length*100)+'%':'—';
+  const wg=settled.filter(e=>e.outcome==='win').map(e=>e.gut);
+  const ag=wg.length?(wg.reduce((a,b)=>a+b,0)/wg.length).toFixed(1):'—';
+  const pend=allTrades.filter(e=>!e.outcome);
+  document.getElementById('hdr-count').textContent=allTrades.length;
+  document.getElementById('hdr-wr').textContent=wr;
+  document.getElementById('st-total').textContent=allTrades.length;
+  document.getElementById('st-wr').textContent=wr;
+  document.getElementById('st-gut').textContent=ag;
+  document.getElementById('st-pending').textContent=pend.length;
+  renderLog(pend,settled);
+}
+
+function renderEntry(e,showBtns){
+  const out=e.outcome?`<div class="lout ${e.outcome==='win'?'pos':e.outcome==='loss'?'neg':'open'}">${e.outcome==='win'?'+W':e.outcome==='loss'?'-L':'BE'}</div>`:`<div class="lout open">—</div>`;
+  const btns=showBtns?`<div class="outcome-row"><button class="obtn" onclick="setOutcome(${e.id},'win')">Win</button><button class="obtn" onclick="setOutcome(${e.id},'loss')">Loss</button><button class="obtn" onclick="setOutcome(${e.id},'be')">BE</button></div>`:'';
+  return`<div class="lentry"><div class="lentry-top"><div class="ltime">${fmtTime(e.ts)}</div><div class="lmeta">${e.sleep_label&&e.sleep_label!=='—'?`<span class="lpill ls">sleep ${e.sleep_label}</span>`:''}${e.mood?`<span class="lpill ls">${e.mood}</span>`:''}${e.gut?`<span class="lpill lg">gut ${e.gut}</span>`:''}</div>${out}</div>${btns}</div>`;
+}
+
+function renderLog(pend,settled){
+  const el=document.getElementById('log-pane');
+  if(!allTrades.length){el.innerHTML='<div class="empty-state">No trades logged yet</div>';return;}
+  let h='';
+  if(pend.length){h+=`<div style="font-size:9px;letter-spacing:3px;color:#c8a96e;text-transform:uppercase;margin-bottom:8px;">Pending outcome (${pend.length})</div>`;h+=pend.map(e=>renderEntry(e,true)).join('');h+=`<div style="height:1px;background:#1e1e2e;margin:14px 0;"></div>`;}
+  if(settled.length){h+=`<div style="font-size:9px;letter-spacing:3px;color:#5a5870;text-transform:uppercase;margin-bottom:8px;">Settled (${settled.length})</div>`;h+=allTrades.filter(e=>e.outcome).map(e=>renderEntry(e,false)).join('');}
+  el.innerHTML=h;
+}
+
+async function runAnalysis(){
+  const settled=allTrades.filter(e=>e.outcome&&e.outcome!=='be');
+  if(settled.length<3){showToast('Need 3+ settled trades');return;}
+  const btn=document.getElementById('analyze-btn');
+  btn.disabled=true;btn.innerHTML='<span class="spin"><i class="ti ti-refresh" aria-hidden="true" style="font-size:13px;"></i></span> Analyzing...';
+  const body=document.getElementById('ai-body');
+  body.innerHTML=`<div class="ai-thinking"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-thinking-text">Reading your synced trade history...</div></div>`;
+  const wins=settled.filter(e=>e.outcome==='win').length;
+  const wr=Math.round(wins/settled.length*100);
+  const prompt=`You are Mugai, a ruthlessly honest trading psychology analyst. Find real patterns in this trader's data, be specific with numbers, never sugarcoat.
+
+Trade log:
+${JSON.stringify(settled.map(e=>({time:new Date(e.ts).toLocaleString(),hour:e.hour,sleep:e.sleep_label,mood:e.mood,gut:e.gut,sessionTrades:e.session_trades,outcome:e.outcome})),null,2)}
+
+Win rate: ${wr}% (${wins}W/${settled.length-wins}L)
+
+Respond ONLY with valid JSON, no markdown:
+{"summary":"2-3 sentence honest summary","findings":[{"severity":"critical|warning|edge","headline":"title","detail":"detail with numbers","statA":{"label":"x","value":"y"},"statB":{"label":"x","value":"y"}}],"blindspot":"one thing they don't know about themselves","oneRule":"single most important rule"}
+
+2-5 findings, only if data supports them.`;
+  try{
+    const res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
+    const raw=await res.json();
+    if(!res.ok)throw new Error(raw.error||'Analysis request failed');
+    const result=JSON.parse(raw.text.replace(/```json|```/g,'').trim());
+    renderAnalysis(result,settled.length,wr);
+  }catch(e){
+    body.innerHTML=`<div class="ai-report" style="border-color:#3a1a1e;"><div style="color:#e05c6a;font-size:11px;margin-bottom:6px;letter-spacing:2px;text-transform:uppercase;">Analysis failed</div><div style="font-size:11px;color:#5a5870;">${e.message}</div></div>`;
+  }
+  btn.disabled=false;btn.innerHTML='<i class="ti ti-brain" aria-hidden="true" style="font-size:13px;"></i> Analyze again';
+}
+
+function renderAnalysis(r,count,wr){
+  const sevColor={critical:'crit',warning:'warn',edge:'edge'};
+  const sevLabel={critical:'Critical',warning:'Warning',edge:'Edge found'};
+  const findingsHtml=r.findings.map(f=>`
+    <div class="finding-card ${sevColor[f.severity]||'warn'}">
+      <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:${f.severity==='critical'?'#e05c6a':f.severity==='edge'?'#4ecb8d':'#c8a96e'};margin-bottom:6px;">${sevLabel[f.severity]||f.severity}</div>
+      <div class="finding-hl">${f.headline}</div>
+      <div class="finding-body">${f.detail}</div>
+      ${f.statA||f.statB?`<div class="stat-chips">${f.statA?`<span class="chip ${f.severity==='edge'?'chip-green':'chip-red'}">${f.statA.label}: ${f.statA.value}</span>`:''}${f.statB?`<span class="chip chip-gold">${f.statB.label}: ${f.statB.value}</span>`:''}</div>`:''}
+    </div>`).join('');
+  document.getElementById('ai-body').innerHTML=`
+    <div class="ai-report">
+      <div class="ai-report-hdr"><div class="ai-report-title"><i class="ti ti-sparkles" aria-hidden="true" style="font-size:11px;margin-right:5px;"></i>Analysis report</div><div class="ai-report-meta">${count} trades · ${wr}% win rate</div></div>
+      <div class="ai-section"><div class="ai-section-label">Assessment</div><div style="font-size:12px;color:#c8c4d9;line-height:1.8;padding:12px;background:#0d0d14;border-radius:7px;">${r.summary}</div></div>
+      <div class="ai-section"><div class="ai-section-label">Findings (${r.findings.length})</div>${findingsHtml}</div>
+      ${r.blindspot?`<div class="ai-section"><div class="ai-section-label">Your blind spot</div><div style="font-size:12px;color:#a78bfa;line-height:1.8;padding:12px;background:#1a0d2e;border:1px solid #2e1a4e;border-radius:7px;">${r.blindspot}</div></div>`:''}
+      ${r.oneRule?`<div class="ai-section"><div class="ai-section-label">Your one rule</div><div style="font-size:13px;font-weight:500;color:#c8a96e;line-height:1.8;padding:14px;background:#1e1810;border:1px solid #2e2010;border-radius:7px;">${r.oneRule}</div></div>`:''}
+    </div>
+    <div class="sec-row">Synced across all your devices via your Mugai account</div>`;
+}
+
+function sw(name,el){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+initSupabase();
+</script>
+</body>
+</html>
