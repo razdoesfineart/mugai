@@ -1,0 +1,38 @@
+{
+  "name": "mint-bot-app",
+  "version": "1.0.0",
+  "description": "EVM NFT Mint Bot — Desktop App",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --x64",
+    "build:mac": "electron-builder --mac",
+    "pack": "electron-builder --dir"
+  },
+  "dependencies": {
+    "ethers": "^6.9.0",
+    "dotenv": "^16.3.1",
+    "electron-store": "^8.1.0",
+    "node-machine-id": "^1.1.12",
+    "ws": "^8.16.0"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.mintbot.app",
+    "productName": "Mint Bot",
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "assets/icon.icns"
+    },
+    "directories": {
+      "output": "dist"
+    }
+  }
+}

@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'">
+<title>Mint Bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ━━━ DARK THEME ━━━ */
+[data-theme="dark"] {
+  --bg:          #0A0B12;
+  --bg2:         #0E1018;
+  --surface:     #12151F;
+  --surface2:    #171B27;
+  --surface3:    #1D2233;
+  --border:      rgba(255,255,255,0.07);
+  --border2:     rgba(255,255,255,0.13);
+  --text:        #F2F0FF;
+  --text2:       #A8A6C8;
+  --text3:       #6B6890;
+  --gold:        #F0B429;
+  --gold-light:  #FFD166;
+  --gold-dim:    rgba(240,180,41,0.55);
+  --gold-glow:   rgba(240,180,41,0.18);
+  --gold-bg:     rgba(240,180,41,0.07);
+  --violet:      #9B8FF5;
+  --violet-bg:   rgba(155,143,245,0.08);
+  --teal:        #2DD4BF;
+  --teal-bg:     rgba(45,212,191,0.08);
+  --success:     #34D399;
+  --success-bg:  rgba(52,211,153,0.09);
+  --danger:      #F87171;
+  --danger-bg:   rgba(248,113,113,0.09);
+  --warn:        #FBBF24;
+  --titlebar-bg: rgba(10,11,18,0.92);
+  --rail-bg:     rgba(10,11,18,0.88);
+  --card-blur:   blur(12px);
+  --shadow:      0 8px 32px rgba(0,0,0,0.45);
+  --particle-color: 155,143,245;
+}
+
+/* ━━━ LIGHT THEME ━━━ */
+[data-theme="light"] {
+  --bg:          #F4F3FF;
+  --bg2:         #FFFFFF;
+  --surface:     #FFFFFF;
+  --surface2:    #F8F7FF;
+  --surface3:    #EFEDFF;
+  --border:      rgba(100,90,200,0.1);
+  --border2:     rgba(100,90,200,0.2);
+  --text:        #1A1830;
+  --text2:       #6B6890;
+  --text3:       #B0AECB;
+  --gold:        #C47D0E;
+  --gold-light:  #E8A21A;
+  --gold-dim:    rgba(196,125,14,0.6);
+  --gold-glow:   rgba(196,125,14,0.15);
+  --gold-bg:     rgba(196,125,14,0.07);
+  --violet:      #6D5FE8;
+  --violet-bg:   rgba(109,95,232,0.08);
+  --teal:        #0D9488;
+  --teal-bg:     rgba(13,148,136,0.08);
+  --success:     #059669;
+  --success-bg:  rgba(5,150,105,0.08);
+  --danger:      #DC2626;
+  --danger-bg:   rgba(220,38,38,0.08);
+  --warn:        #D97706;
+  --titlebar-bg: rgba(255,255,255,0.94);
+  --rail-bg:     rgba(255,255,255,0.94);
+  --card-blur:   blur(8px);
+  --shadow:      0 4px 20px rgba(100,90,200,0.1);
+  --particle-color: 109,95,232;
+}
+
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 13px; transition: background 0.4s, color 0.4s; }
+
+/* ━━━ CANVAS BG ━━━ */
+#bgCanvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+/* ━━━ GAS THREAD ━━━ */
+#gasBar { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 1000; background: var(--border); }
+#gasBarFill { height: 100%; width: 0%; background: linear-gradient(90deg, transparent, var(--gold), var(--gold-light), var(--gold), transparent); transition: width 2s ease; filter: drop-shadow(0 0 4px var(--gold)); }
+
+/* ━━━ TITLEBAR ━━━ */
+.titlebar {
+  position: fixed; top: 2px; left: 0; right: 0; height: 44px;
+  background: var(--titlebar-bg);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 18px;
+  -webkit-app-region: drag; z-index: 999; gap: 12px;
+  backdrop-filter: blur(20px);
+  transition: background 0.4s, border-color 0.4s;
+}
+.tb-logo { font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 800; letter-spacing: 4px; text-transform: uppercase; color: var(--gold); -webkit-app-region: no-drag; }
+.tb-sep { flex: 1; }
+.tb-chip { display: flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 20px; background: var(--surface2); border: 1px solid var(--border); font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text2); -webkit-app-region: no-drag; }
+.tb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); transition: all 0.4s; }
+.tb-dot.monitoring { background: var(--gold); box-shadow: 0 0 8px var(--gold); animation: breathe 2.5s ease-in-out infinite; }
+.tb-dot.minting    { background: var(--success); box-shadow: 0 0 8px var(--success); animation: breathe 0.8s ease-in-out infinite; }
+.tb-dot.error      { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+.tb-dot.connecting { background: var(--warn); animation: breathe 1s ease-in-out infinite; }
+@keyframes breathe { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.25;transform:scale(0.65)} }
+.tb-gas { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text3); -webkit-app-region: no-drag; }
+
+/* Theme toggle */
+.theme-toggle { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: var(--surface2); border: 1px solid var(--border); cursor: pointer; -webkit-app-region: no-drag; transition: all 0.2s; color: var(--text2); font-size: 15px; }
+.theme-toggle:hover { border-color: var(--border2); color: var(--gold); background: var(--gold-bg); }
+
+/* Windows buttons */
+.win-btns { display: flex; height: 100%; -webkit-app-region: no-drag; margin-left: 4px; }
+.win-btn { width: 46px; height: 100%; background: transparent; border: none; color: var(--text3); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.15s, color 0.15s; }
+.win-btn:hover { background: var(--surface2); color: var(--text); }
+.win-close:hover { background: rgba(248,113,113,0.15); color: var(--danger); }
+
+/* ━━━ SHELL ━━━ */
+.shell { display: flex; height: 100vh; padding-top: 46px; position: relative; z-index: 1; }
+
+/* ━━━ RAIL ━━━ */
+.rail {
+  width: 64px; flex-shrink: 0;
+  background: var(--rail-bg);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; align-items: center;
+  padding: 18px 0; gap: 2px;
+  backdrop-filter: blur(20px);
+  position: relative; z-index: 10;
+  transition: background 0.4s, border-color 0.4s;
+}
+.rail-gem { width: 24px; height: 24px; border-radius: 6px; background: var(--gold-bg); border: 1px solid var(--gold-dim); display: flex; align-items: center; justify-content: center; margin-bottom: 18px; font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 800; color: var(--gold); letter-spacing: 1px; }
+.rail-item { position: relative; width: 100%; height: 48px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text3); transition: color 0.25s; }
+.rail-item::before { content: ''; position: absolute; inset: 5px 7px; border-radius: 10px; background: var(--gold-bg); transform: scale(0.7); opacity: 0; transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+.rail-item:hover { color: var(--gold); }
+.rail-item:hover::before { transform: scale(1); opacity: 1; }
+.rail-item.active { color: var(--gold); }
+.rail-item.active::before { transform: scale(1); opacity: 1; }
+.rail-item.active::after { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 3px; height: 22px; background: var(--gold); box-shadow: 0 0 10px var(--gold), 2px 0 14px var(--gold-glow); border-radius: 0 3px 3px 0; }
+.rail-icon { position: relative; z-index: 1; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+.rail-item:hover .rail-icon { transform: scale(1.18); }
+.rail-icon svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Tooltip */
+.tip { position: absolute; left: 70px; top: 50%; transform: translateY(-50%) translateX(-8px); background: var(--surface); border: 1px solid var(--border2); border-radius: 8px; padding: 6px 12px; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text2); white-space: nowrap; pointer-events: none; opacity: 0; transition: all 0.22s ease; z-index: 200; box-shadow: var(--shadow); }
+.rail-item:hover .tip { opacity: 1; transform: translateY(-50%) translateX(0); }
+
+/* ━━━ MAIN ━━━ */
+.main { flex: 1; overflow-y: auto; padding: 24px 24px 74px; background: transparent; }
+.page { display: none; animation: fadeUp 0.2s ease; }
+.page.active { display: block; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+
+/* ━━━ PAGE HEADER ━━━ */
+.ph { display: flex; align-items: baseline; gap: 12px; margin-bottom: 22px; }
+.ph-title { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; color: var(--text); letter-spacing: 0.3px; }
+.ph-sub { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; }
+
+/* ━━━ STAT ROW ━━━ */
+.stat-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 14px; }
+.stat {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 18px 20px;
+  position: relative; overflow: hidden; cursor: default;
+  transition: border-color 0.3s, transform 0.3s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.3s;
+  backdrop-filter: var(--card-blur);
+}
+.stat-accent { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--gold-dim), transparent); opacity: 0.5; transition: opacity 0.3s; }
+.stat:hover { transform: translateY(-3px); border-color: var(--border2); box-shadow: var(--shadow); }
+.stat:hover .stat-accent { opacity: 1; }
+.stat-l { font-size: 10px; color: var(--text3); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 1.3px; margin-bottom: 10px; }
+.stat-v { font-family: 'DM Mono', monospace; font-size: 30px; font-weight: 500; color: var(--text); transition: color 0.3s; }
+.stat-v.gold    { color: var(--gold); }
+.stat-v.green   { color: var(--success); }
+.stat-v.red     { color: var(--danger); }
+.stat-v.violet  { color: var(--violet); }
+.stat:hover .stat-v { color: var(--gold-light); }
+
+/* Status ring */
+.s-ring-wrap { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
+.s-ring { width: 52px; height: 52px; position: relative; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.s-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.s-ring-inner { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold), 0 0 20px var(--gold-glow); z-index: 1; transition: background 0.5s, box-shadow 0.5s; }
+.s-ring-inner svg { width: 14px; height: 14px; stroke: var(--gold); fill: none; stroke-width: 2; }
+.s-ring-label { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text3); margin-bottom: 3px; }
+.s-ring-val { font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; color: var(--gold); letter-spacing: 1px; }
+
+/* Sparkline */
+.spark-num { font-family: 'DM Mono', monospace; font-size: 30px; font-weight: 500; color: var(--text); margin: 4px 0; }
+.spark-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 20px; font-family: 'DM Mono', monospace; font-size: 10px; margin-bottom: 4px; }
+.sb-low  { background: var(--success-bg); color: var(--success); }
+.sb-mid  { background: rgba(251,191,36,0.1); color: var(--warn); }
+.sb-high { background: var(--danger-bg); color: var(--danger); }
+
+/* ━━━ CARDS ━━━ */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 22px; margin-bottom: 12px;
+  backdrop-filter: var(--card-blur); position: relative; overflow: hidden;
+  transition: border-color 0.3s, box-shadow 0.3s, background 0.4s;
+}
+.card-sweep { position: absolute; top: 0; left: -100%; width: 60%; height: 1px; background: linear-gradient(90deg, transparent, var(--gold-dim), transparent); transition: left 0.7s ease; pointer-events: none; }
+.card:hover .card-sweep { left: 150%; }
+.card:hover { border-color: var(--border2); box-shadow: var(--shadow); }
+.card-title { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 1.8px; margin-bottom: 16px; }
+.card-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.card-row:last-child { border-bottom: none; padding-bottom: 0; }
+.card-row:first-of-type { padding-top: 0; }
+.cr-label { font-size: 12px; color: #9896B8; }
+.cr-value { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text); }
+
+/* ━━━ FORM ━━━ */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1/-1; }
+.form-label { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; }
+.form-input, .form-select {
+  height: 40px; background: var(--surface2); border: 1px solid var(--border); border-radius: 9px;
+  color: var(--text); font-family: 'DM Mono', monospace; font-size: 12px;
+  padding: 0 14px; outline: none; width: 100%;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.4s;
+}
+.form-input:focus, .form-select:focus { border-color: var(--gold-dim); box-shadow: 0 0 0 3px var(--gold-bg); background: var(--surface); }
+.form-input::placeholder { color: var(--text3); }
+.form-select { appearance: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+.form-select option { background: var(--surface); }
+
+/* ━━━ TOGGLES ━━━ */
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 13px 0; border-bottom: 1px solid var(--border); }
+.toggle-row:last-child { border-bottom: none; }
+.tr-label { font-size: 13px; color: var(--text); font-weight: 500; }
+.tr-desc  { font-size: 11px; color: var(--text3); margin-top: 3px; }
+.toggle { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.track { position: absolute; inset: 0; border-radius: 11px; background: var(--surface3); border: 1px solid var(--border); cursor: pointer; transition: all 0.3s; }
+.track::after { content: ''; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--text3); transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), background 0.3s; }
+.toggle input:checked + .track { background: var(--gold-bg); border-color: var(--gold-dim); }
+.toggle input:checked + .track::after { transform: translateX(18px); background: var(--gold); box-shadow: 0 0 8px var(--gold-glow); }
+
+/* ━━━ BUTTONS ━━━ */
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 0 20px; height: 40px; border-radius: 9px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid transparent; font-family: 'DM Mono', monospace; transition: all 0.2s; white-space: nowrap; letter-spacing: 0.4px; }
+.btn-gold { background: var(--gold-bg); color: var(--gold); border-color: var(--gold-dim); }
+.btn-gold:hover { background: rgba(240,180,41,0.13); border-color: var(--gold); box-shadow: 0 0 20px var(--gold-glow); }
+.btn-danger { background: transparent; color: var(--danger); border-color: rgba(248,113,113,0.3); }
+.btn-danger:hover { background: var(--danger-bg); border-color: var(--danger); }
+.btn-ghost  { background: transparent; color: var(--text2); border-color: var(--border); }
+.btn-ghost:hover { border-color: var(--border2); color: var(--text); }
+.btn-row { display: flex; gap: 10px; margin-top: 18px; }
+
+/* ━━━ BADGES ━━━ */
+.badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 20px; font-size: 10px; font-family: 'DM Mono', monospace; }
+.badge-green { background: var(--success-bg); color: var(--success); border: 1px solid rgba(52,211,153,0.2); }
+.badge-amber { background: rgba(251,191,36,0.08); color: var(--warn); border: 1px solid rgba(251,191,36,0.2); }
+.badge-red   { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(248,113,113,0.2); }
+.badge-gold  { background: var(--gold-bg); color: var(--gold); border: 1px solid var(--gold-dim); }
+.badge-violet{ background: var(--violet-bg); color: var(--violet); border: 1px solid rgba(155,143,245,0.25); }
+
+/* ━━━ TABLE ━━━ */
+.tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tbl th { text-align: left; padding: 10px 14px; font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--border); font-weight: 400; }
+.tbl td { padding: 12px 14px; border-bottom: 1px solid var(--border); color: #B8B6D6; font-family: 'DM Mono', monospace; vertical-align: middle; transition: color 0.2s; }
+.tbl tr:last-child td { border-bottom: none; }
+.tbl tr:hover td { background: var(--gold-bg); color: var(--text); }
+
+/* ━━━ TERMINAL ━━━ */
+.terminal { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; height: 220px; overflow-y: auto; font-family: 'DM Mono', monospace; font-size: 11.5px; line-height: 2; transition: background 0.4s; }
+.log-line { display: flex; gap: 14px; }
+.log-ts  { color: var(--text3); min-width: 60px; }
+.log-msg { color: #C4C2E0; }
+.log-msg.success { color: var(--success); }
+.log-msg.warn    { color: var(--warn); }
+.log-msg.error   { color: var(--danger); }
+.log-msg.info    { color: var(--violet); }
+
+/* ━━━ GAS BAR ━━━ */
+.gbar-track { height: 3px; background: var(--surface3); border-radius: 2px; overflow: hidden; margin: 8px 0 4px; }
+.gbar-fill  { height: 100%; border-radius: 2px; background: var(--gold); transition: width 1s ease, background 1s ease; }
+
+/* ━━━ CONTROL BAR ━━━ */
+.control-bar {
+  position: fixed; bottom: 0; left: 64px; right: 0; height: 58px;
+  background: var(--titlebar-bg); border-top: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 24px; gap: 16px; z-index: 100;
+  backdrop-filter: blur(20px); transition: background 0.4s;
+}
+.cb-indicator { display: flex; align-items: center; gap: 10px; }
+.cb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); transition: all 0.4s; }
+.cb-dot.connecting { background: var(--warn); box-shadow: 0 0 6px var(--warn); animation: breathe 1s infinite; }
+.cb-dot.monitoring { background: var(--gold); box-shadow: 0 0 8px var(--gold); animation: breathe 2.5s infinite; }
+.cb-dot.minting    { background: var(--success); box-shadow: 0 0 10px var(--success); animation: breathe 0.8s infinite; }
+.cb-dot.done       { background: var(--success); }
+.cb-dot.error      { background: var(--danger); }
+.cb-text { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text3); }
+.cb-sep { flex: 1; }
+
+/* Start button — the hero CTA */
+.btn-start {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 0 28px; height: 42px; border-radius: 10px;
+  font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--gold); cursor: pointer; position: relative; overflow: hidden;
+  background: var(--gold-bg);
+  border: 1px solid var(--gold-dim);
+  transition: all 0.3s;
+}
+.btn-start:hover { border-color: var(--gold); box-shadow: 0 0 28px var(--gold-glow), inset 0 0 20px var(--gold-bg); color: var(--gold-light); transform: translateY(-1px); }
+.btn-stop { display: none; align-items: center; gap: 10px; padding: 0 28px; height: 42px; border-radius: 10px; font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; background: transparent; color: var(--danger); border: 1px solid rgba(248,113,113,0.3); cursor: pointer; transition: all 0.3s; }
+.btn-stop:hover { background: var(--danger-bg); border-color: var(--danger); box-shadow: 0 0 20px rgba(248,113,113,0.12); }
+
+/* ━━━ SCROLLBAR ━━━ */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--gold-dim); }
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<div id="gasBar"><div id="gasBarFill"></div></div>
+
+<!-- Titlebar -->
+<div class="titlebar">
+  <span class="tb-logo">Mint Bot</span>
+  <div class="tb-sep"></div>
+  <div class="tb-chip">
+    <div class="tb-dot" id="tbDot"></div>
+    <span id="tbStatus">idle</span>
+  </div>
+  <span class="tb-gas" id="tbGas" style="margin-left:6px"></span>
+  <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);margin-left:6px" id="tbBlock"></span>
+  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme" id="themeBtn">☀</button>
+  <div class="win-btns">
+    <button class="win-btn win-minimize" onclick="window.api.minimize()"><svg width="10" height="1" viewBox="0 0 10 1"><rect width="10" height="1" fill="currentColor"/></svg></button>
+    <button class="win-btn win-maximize" onclick="window.api.maximize()"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><rect x=".5" y=".5" width="9" height="9" stroke="currentColor"/></svg></button>
+    <button class="win-btn win-close" onclick="window.api.close()"><svg width="10" height="10" viewBox="0 0 10 10"><line x1="0" y1="0" x2="10" y2="10" stroke="currentColor" stroke-width="1.2"/><line x1="10" y1="0" x2="0" y2="10" stroke="currentColor" stroke-width="1.2"/></svg></button>
+  </div>
+</div>
+
+<div class="shell">
+  <!-- Rail -->
+  <nav class="rail">
+    <div class="rail-gem">M</div>
+    <div class="rail-item active" data-page="dashboard" onclick="nav(this)">
+      <div class="rail-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+      <div class="tip">Dashboard</div>
+    </div>
+    <div class="rail-item" data-page="config" onclick="nav(this)">
+      <div class="rail-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+      <div class="tip">Config</div>
+    </div>
+    <div class="rail-item" data-page="wallets" onclick="nav(this)">
+      <div class="rail-icon"><svg viewBox="0 0 24 24"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></div>
+      <div class="tip">Wallets</div>
+    </div>
+    <div class="rail-item" data-page="gas" onclick="nav(this)">
+      <div class="rail-icon"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></div>
+      <div class="tip">Gas Monitor</div>
+    </div>
+    <div class="rail-item" data-page="history" onclick="nav(this)">
+      <div class="rail-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg></div>
+      <div class="tip">Tx History</div>
+    </div>
+    <div class="rail-item" data-page="log" onclick="nav(this)">
+      <div class="rail-icon"><svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></div>
+      <div class="tip">Live Log</div>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="ph"><span class="ph-title">Dashboard</span><span class="ph-sub">overview</span></div>
+      <div class="stat-row">
+        <div class="stat">
+          <div class="stat-accent"></div>
+          <div class="stat-l">Status</div>
+          <div class="s-ring-wrap">
+            <div class="s-ring">
+              <svg width="52" height="52" viewBox="0 0 52 52">
+                <circle cx="26" cy="26" r="22" stroke="var(--border2)" stroke-width="3" fill="none"/>
+                <circle id="sArc" cx="26" cy="26" r="22" stroke="var(--gold)" stroke-width="3" fill="none"
+                  stroke-dasharray="138.2" stroke-dashoffset="138.2" stroke-linecap="round"
+                  style="transition:stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1),stroke 0.5s;"/>
+              </svg>
+              <div class="s-ring-inner"></div>
+            </div>
+            <div>
+              <div class="s-ring-label">Bot status</div>
+              <div class="s-ring-val" id="ds-status">IDLE</div>
+            </div>
+          </div>
+        </div>
+        <div class="stat">
+          <div class="stat-accent"></div>
+          <div class="stat-l">Gas (Gwei)</div>
+          <div class="spark-num" id="ds-gas">—</div>
+          <span class="spark-badge sb-low" id="gasBadge">LOW</span>
+          <canvas id="sparkline" width="165" height="34" style="margin-top:5px;opacity:0.85"></canvas>
+        </div>
+        <div class="stat">
+          <div class="stat-accent"></div>
+          <div class="stat-l">Minted</div>
+          <div class="stat-v green" id="ds-minted">0</div>
+          <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text3);margin-top:6px" id="ds-price">price: —</div>
+        </div>
+        <div class="stat">
+          <div class="stat-accent"></div>
+          <div class="stat-l">Failed</div>
+          <div class="stat-v red" id="ds-failed">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-sweep"></div>
+        <div class="card-title">Target Contract</div>
+        <div class="card-row"><span class="cr-label">Address</span><span class="cr-value" id="ds-contract" style="color:var(--text3)">not configured</span></div>
+        <div class="card-row"><span class="cr-label">Mint function</span><span class="cr-value" id="ds-fn">mint(uint256)</span></div>
+        <div class="card-row"><span class="cr-label">Quantity per wallet</span><span class="cr-value" id="ds-qty">2</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-sweep"></div>
+        <div class="card-title">Recent Activity</div>
+        <div class="terminal" id="dash-log">
+          <div class="log-line"><span class="log-ts">—</span><span class="log-msg info">Configure a contract and press Start Bot to begin.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONFIG -->
+    <div class="page" id="page-config">
+      <div class="ph"><span class="ph-title">Config</span><span class="ph-sub">bot settings</span></div>
+      <div class="card"><div class="card-sweep"></div>
+        <div class="card-title">Contract</div>
+        <div class="form-grid">
+          <div class="form-group full"><label class="form-label">Contract address</label><input class="form-input" id="cfg-contract" placeholder="0x..."/></div>
+          <div class="form-group"><label class="form-label">Mint function</label>
+            <select class="form-select" id="cfg-fn">
+              <option value="mint(uint256)">mint(uint256)</option>
+              <option value="mint()">mint()</option>
+              <option value="mint(uint256,bytes32[])">mint(uint256, bytes32[]) — allowlist</option>
+              <option value="publicMint(uint256)">publicMint(uint256)</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Quantity per wallet</label><input class="form-input" id="cfg-qty" type="number" value="2" min="1" max="20"/></div>
+          <div class="form-group"><label class="form-label">Max mint price (ETH)</label><input class="form-input" id="cfg-maxprice" type="number" value="0.08" step="0.01"/></div>
+        </div>
+      </div>
+      <div class="card"><div class="card-sweep"></div>
+        <div class="card-title">RPC &amp; Wallets</div>
+        <div class="form-grid">
+          <div class="form-group full"><label class="form-label">RPC URL</label><input class="form-input" id="cfg-rpc" placeholder="https://eth-mainnet.g.alchemy.com/v2/..."/></div>
+          <div class="form-group full"><label class="form-label">WebSocket URL (optional)</label><input class="form-input" id="cfg-ws" placeholder="wss://eth-mainnet.g.alchemy.com/v2/..."/></div>
+          <div class="form-group full"><label class="form-label">Private keys (comma separated)</label><input class="form-input" id="cfg-keys" type="password" placeholder="0xkey1, 0xkey2"/></div>
+        </div>
+      </div>
+      <div class="card"><div class="card-sweep"></div>
+        <div class="card-title">Gas</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Max gas price (Gwei)</label><input class="form-input" id="cfg-maxgas" type="number" value="100"/></div>
+          <div class="form-group"><label class="form-label">Priority tip (Gwei)</label><input class="form-input" id="cfg-tip" type="number" value="5"/></div>
+          <div class="form-group"><label class="form-label">Poll interval (ms)</label><input class="form-input" id="cfg-poll" type="number" value="500"/></div>
+          <div class="form-group"><label class="form-label">Gas limit (0 = auto)</label><input class="form-input" id="cfg-gaslimit" type="number" value="0"/></div>
+        </div>
+      </div>
+      <div class="card"><div class="card-sweep"></div>
+        <div class="card-title">Options</div>
+        <div class="toggle-row"><div><div class="tr-label">Simulate before send</div><div class="tr-desc">eth_call dry-run — catch reverts before gas</div></div><label class="toggle"><input type="checkbox" id="opt-simulate" checked><div class="track"></div></label></div>
+        <div class="toggle-row"><div><div class="tr-label">Dry run mode</div><div class="tr-desc">Full flow, no real transactions sent</div></div><label class="toggle"><input type="checkbox" id="opt-dryrun"><div class="track"></div></label></div>
+        <div class="toggle-row"><div><div class="tr-label">Flashbots relay</div><div class="tr-desc">Private mempool — no front-running (mainnet only)</div></div><label class="toggle"><input type="checkbox" id="opt-flashbots"><div class="track"></div></label></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-gold" onclick="saveConfig()">Save config</button>
+        <button class="btn btn-ghost" onclick="loadWallets()">Verify wallets</button>
+      </div>
+    </div>
+
+    <!-- WALLETS -->
+    <div class="page" id="page-wallets">
+      <div class="ph"><span class="ph-title">Wallets</span><span class="ph-sub">signing accounts</span></div>
+      <div class="card"><div class="card-sweep"></div>
+        <div class="card-title">Loaded Wallets</div>
+        <table class="tbl">
+          <thead><tr><th>#</th><th>Address</th><th>Balance</th><th>Nonce</th><th>Status</th></tr></thead>
+          <tbody id="wallet-tbody"><tr><td colspan="5" style="color:var(--text3);text-align:center;padding:24px">Save config and click "Verify wallets" to load</td></tr></tbody>
+        </table>
+      </div>
+      <div class="card" style="border-color:var(--gold-dim);background:var(--gold-bg)"><div class="card-sweep"></div>
+        <div class="card-title">Storage &amp; Security</div>
+        <div class="card-row">
+          <span class="cr-label">Encryption</span>
+          <span class="cr-value"><span class="badge badge-green">AES-256 encrypted</span></span>
+        </div>
+        <div class="card-row">
+          <span class="cr-label">Key source</span>
+          <span class="cr-value">machine hardware ID — unique to this PC</span>
+        </div>
+        <div class="card-row">
+          <span class="cr-label">Keys file</span>
+          <span class="cr-value" id="secretsPath" style="font-size:11px;color:var(--text3)">loading...</span>
+        </div>
+        <div class="card-row" style="border:none">
+          <span class="cr-label">Config file</span>
+          <span class="cr-value" id="configPath" style="font-size:11px;color:var(--text3)">loading...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAS MONITOR -->
+    <div class="page" id="page-gas">
+      <div class="ph"><span class="ph-title">Gas Monitor</span><span class="ph-sub">live EIP-1559</span></div>
+      <div class="stat-row">
+        <div class="stat"><div class="stat-accent"></div><div class="stat-l">Base Fee</div><div class="stat-v" id="g-base">—</div><div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);margin-top:4px">gwei</div></div>
+        <div class="stat"><div class="stat-accent"></div><div class="stat-l">Max Fee</div><div class="stat-v gold" id="g-max">—</div><div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);margin-top:4px">gwei</div></div>
+        <div class="stat"><div class="stat-accent"></div><div class="stat-l">Your Tip</div><div class="stat-v violet" id="g-tip">—</div><div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);margin-top:4px">gwei</div></div>
+        <div class="stat"><div class="stat-accent"></div><div class="stat-l">Est. Tx Cost</div><div class="stat-v" id="g-cost" style="font-size:20px">—</div><div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);margin-top:4px">ETH</div></div>
+      </div>
+      <div class="card"><div class="card-sweep"></div>
+        <div class="card-title">Usage vs Cap</div>
+        <div style="display:flex;justify-content:space-between;font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:6px"><span>0 Gwei</span><span id="g-cap-label">cap: 100 Gwei</span></div>
+        <div class="gbar-track"><div class="gbar-fill" id="g-bar" style="width:0%"></div></div>
+        <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text3);margin-top:6px" id="g-pct">—</div>
+      </div>
+      <div class="card"><div class="card-sweep"></div>
+        <div class="card-title">Recommendation</div>
+        <div id="g-rec" style="font-size:13px;color:var(--text2);line-height:1.9">Connect an RPC in Config to see live gas data.</div>
+      </div>
+    </div>
+
+    <!-- TX HISTORY -->
+    <div class="page" id="page-history">
+      <div class="ph"><span class="ph-title">Tx History</span><span class="ph-sub">confirmed transactions</span></div>
+      <div class="card"><div class="card-sweep"></div>
+        <table class="tbl">
+          <thead><tr><th>Time</th><th>Wallet</th><th>Tx Hash</th><th>Block</th><th>Gas used</th><th>Status</th></tr></thead>
+          <tbody id="tx-tbody"><tr><td colspan="6" style="color:var(--text3);text-align:center;padding:24px">No transactions yet</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- LIVE LOG -->
+    <div class="page" id="page-log">
+      <div class="ph">
+        <span class="ph-title">Live Log</span><span class="ph-sub">full output</span>
+        <div style="flex:1"></div>
+        <button class="btn btn-ghost" onclick="clearLog()" style="height:32px;padding:0 14px;font-size:11px">Clear</button>
+      </div>
+      <div class="terminal" id="full-log" style="height:490px"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Control bar -->
+<div class="control-bar">
+  <div class="cb-indicator">
+    <div class="cb-dot" id="cb-dot"></div>
+    <span class="cb-text" id="cb-label">idle — configure a contract to start</span>
+  </div>
+  <div class="cb-sep"></div>
+  <button class="btn-start" id="btn-start" onclick="startBot()">Start Bot</button>
+  <button class="btn-stop"  id="btn-stop"  onclick="stopBot()">Stop</button>
+</div>
+
+<script>
+// ━━━ PARTICLE BG ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+(function() {
+  const cv = document.getElementById('bgCanvas');
+  const ctx = cv.getContext('2d');
+  let W, H, pts, theme = document.documentElement.getAttribute('data-theme');
+
+  function getColor() {
+    return document.documentElement.getAttribute('data-theme') === 'dark'
+      ? '155,143,245' : '109,95,232';
+  }
+
+  function resize() { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; }
+
+  function init() {
+    resize();
+    pts = Array.from({length: 50}, () => ({
+      x: Math.random()*W, y: Math.random()*H,
+      r: Math.random()*1.1+0.3,
+      dx: (Math.random()-.5)*0.15, dy: (Math.random()-.5)*0.15,
+      o: Math.random()*0.35+0.08,
+    }));
+  }
+
+  function draw() {
+    ctx.clearRect(0,0,W,H);
+    const c = getColor();
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i+1; j < pts.length; j++) {
+        const dx=pts[i].x-pts[j].x, dy=pts[i].y-pts[j].y;
+        const d = Math.sqrt(dx*dx+dy*dy);
+        if (d < 120) {
+          ctx.beginPath(); ctx.moveTo(pts[i].x,pts[i].y); ctx.lineTo(pts[j].x,pts[j].y);
+          ctx.strokeStyle=`rgba(${c},${0.05*(1-d/120)})`; ctx.lineWidth=0.4; ctx.stroke();
+        }
+      }
+    }
+    pts.forEach(p => {
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${c},${p.o})`; ctx.fill();
+      p.x+=p.dx; p.y+=p.dy;
+      if(p.x<0||p.x>W) p.dx*=-1;
+      if(p.y<0||p.y>H) p.dy*=-1;
+    });
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  init(); draw();
+})();
+
+// ━━━ THEME ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = isDark ? '🌙' : '☀';
+}
+
+// ━━━ SPARKLINE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const gasHist = [];
+function drawSpark(data) {
+  const cv = document.getElementById('sparkline');
+  if (!cv || data.length < 2) return;
+  const ctx = cv.getContext('2d');
+  const W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const min=Math.min(...data), max=Math.max(...data), range=(max-min)||1;
+  const pts = data.map((v,i)=>({x:(i/(data.length-1))*W, y:H-((v-min)/range)*(H-6)-3}));
+  ctx.beginPath(); ctx.moveTo(pts[0].x,pts[0].y);
+  for (let i=1;i<pts.length;i++) { const cp=(pts[i].x+pts[i-1].x)/2; ctx.bezierCurveTo(cp,pts[i-1].y,cp,pts[i].y,pts[i].x,pts[i].y); }
+  const isDark = document.documentElement.getAttribute('data-theme')==='dark';
+  const c1 = isDark ? 'rgba(240,180,41,0.35)' : 'rgba(196,125,14,0.3)';
+  const c2 = isDark ? 'rgba(240,180,41,0.9)'  : 'rgba(196,125,14,0.8)';
+  const g=ctx.createLinearGradient(0,0,W,0); g.addColorStop(0,c1); g.addColorStop(1,c2);
+  ctx.strokeStyle=g; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath();
+  const f=ctx.createLinearGradient(0,0,0,H);
+  f.addColorStop(0, isDark?'rgba(240,180,41,0.09)':'rgba(196,125,14,0.07)');
+  f.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=f; ctx.fill();
+}
+
+// ━━━ STATUS RING ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function setRing(pct, color) {
+  const arc = document.getElementById('sArc');
+  if (!arc) return;
+  arc.style.strokeDashoffset = 138.2 - 138.2 * Math.min(1,pct);
+  if (color) arc.style.stroke = color;
+}
+
+// ━━━ NAV ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function nav(el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.rail-item').forEach(r=>r.classList.remove('active'));
+  document.getElementById('page-'+el.dataset.page).classList.add('active');
+  el.classList.add('active');
+}
+
+// ━━━ LOG ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function ts() { return new Date().toTimeString().slice(0,8); }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function addLog(type, msg) {
+  ['dash-log','full-log'].forEach(id => {
+    const el=document.getElementById(id); if(!el) return;
+    const d=document.createElement('div'); d.className='log-line';
+    d.innerHTML=`<span class="log-ts">${ts()}</span><span class="log-msg ${type}">${esc(msg)}</span>`;
+    el.appendChild(d); el.scrollTop=el.scrollHeight;
+    if(id==='dash-log'&&el.children.length>60) el.removeChild(el.firstChild);
+  });
+}
+function clearLog() { ['dash-log','full-log'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='';}); }
+
+// ━━━ STATUS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function setStatus(s) {
+  const labels={idle:'idle — configure a contract to start',connecting:'connecting to RPC...',monitoring:'monitoring contract for mint open',minting:'minting — executing transactions',done:'done — mint complete',error:'error — check log'};
+  const vals  ={idle:'IDLE',connecting:'CONNECTING',monitoring:'MONITORING',minting:'MINTING',done:'DONE',error:'ERROR'};
+  const isDark=document.documentElement.getAttribute('data-theme')==='dark';
+  const cols  ={
+    idle:     isDark?'var(--text3)':'var(--text3)',
+    connecting:isDark?'var(--warn)':'var(--warn)',
+    monitoring:isDark?'var(--gold)':'var(--gold)',
+    minting:  isDark?'var(--success)':'var(--success)',
+    done:     isDark?'var(--success)':'var(--success)',
+    error:    isDark?'var(--danger)':'var(--danger)',
+  };
+  const pcts={idle:0.1,connecting:0.35,monitoring:0.65,minting:1,done:1,error:0.25};
+  document.getElementById('cb-dot').className='cb-dot '+s;
+  document.getElementById('cb-label').textContent=labels[s]||s;
+  document.getElementById('tbDot').className='tb-dot '+s;
+  document.getElementById('tbStatus').textContent=s;
+  const dss=document.getElementById('ds-status');
+  dss.textContent=vals[s]||s.toUpperCase(); dss.style.color=cols[s]||'var(--text)';
+  setRing(pcts[s]||0.1, cols[s]);
+  const running=!['idle','done','error'].includes(s);
+  document.getElementById('btn-start').style.display=running?'none':'inline-flex';
+  document.getElementById('btn-stop').style.display=running?'inline-flex':'none';
+}
+
+// ━━━ BOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+async function startBot() {
+  const cfg=getFormConfig();
+  if(!cfg.contractAddress||cfg.contractAddress.length<10){addLog('warn','No contract — go to Config first');return;}
+  if(!cfg.rpcUrl||cfg.rpcUrl.includes('YOUR_KEY')){addLog('warn','RPC URL not set — go to Config first');return;}
+  setStatus('connecting'); addLog('info','Starting bot...');
+  const r=await window.api.startBot(cfg);
+  if(r.error){addLog('error','Failed: '+r.error);setStatus('error');}
+}
+async function stopBot(){await window.api.stopBot();setStatus('idle');addLog('warn','Bot stopped');}
+
+window.api.onBotEvent(({event,data})=>{
+  switch(event){
+    case 'log': addLog(data.type,data.msg); break;
+    case 'status': setStatus(data.status); break;
+    case 'price': document.getElementById('ds-price').textContent='price: '+data.eth+' ETH'; break;
+    case 'tx:confirmed':
+      const m=parseInt(document.getElementById('ds-minted').textContent||'0')+1;
+      document.getElementById('ds-minted').textContent=m;
+      addTxRow(data); addLog('success','Confirmed block '+data.block); break;
+  }
+});
+
+// ━━━ CONFIG ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function getFormConfig() {
+  const g=id=>{const el=document.getElementById(id);return el?el.value:''};
+  const gc=id=>{const el=document.getElementById(id);return el?el.checked:false};
+  return {
+    contractAddress:g('cfg-contract').trim(), mintFunction:g('cfg-fn'),
+    mintQuantity:g('cfg-qty'), maxMintPriceEth:g('cfg-maxprice'),
+    rpcUrl:g('cfg-rpc').trim(), rpcWs:g('cfg-ws').trim(),
+    privateKeys:g('cfg-keys').split(',').map(k=>k.trim()).filter(Boolean),
+    maxGasPriceGwei:g('cfg-maxgas'), priorityFeeGwei:g('cfg-tip'),
+    pollInterval:g('cfg-poll'), gasLimitOverride:g('cfg-gaslimit'),
+    simulateBeforeSend:gc('opt-simulate'), dryRun:gc('opt-dryrun'), useFlashbots:gc('opt-flashbots'),
+  };
+}
+async function saveConfig(){
+  const cfg=getFormConfig(); await window.api.setConfig(cfg);
+  const c=cfg.contractAddress;
+  document.getElementById('ds-contract').textContent=c?c.slice(0,10)+'...'+c.slice(-6):'not configured';
+  document.getElementById('ds-contract').style.color=c?'var(--text)':'var(--text3)';
+  document.getElementById('ds-fn').textContent=cfg.mintFunction;
+  document.getElementById('ds-qty').textContent=cfg.mintQuantity;
+  addLog('success','Config saved');
+}
+async function loadConfig(){
+  const cfg=await window.api.getConfig(); if(!cfg||!Object.keys(cfg).length) return;
+  const set=(id,v)=>{const el=document.getElementById(id);if(el&&v!==undefined)el.value=v;};
+  set('cfg-contract',cfg.contractAddress); set('cfg-fn',cfg.mintFunction);
+  set('cfg-qty',cfg.mintQuantity); set('cfg-maxprice',cfg.maxMintPriceEth);
+  set('cfg-rpc',cfg.rpcUrl); set('cfg-ws',cfg.rpcWs);
+  set('cfg-keys',cfg.privateKeys?cfg.privateKeys.join(', '):'');
+  set('cfg-maxgas',cfg.maxGasPriceGwei); set('cfg-tip',cfg.priorityFeeGwei); set('cfg-poll',cfg.pollInterval);
+  if(cfg.simulateBeforeSend!==undefined)document.getElementById('opt-simulate').checked=cfg.simulateBeforeSend;
+  if(cfg.dryRun!==undefined)document.getElementById('opt-dryrun').checked=cfg.dryRun;
+  if(cfg.useFlashbots!==undefined)document.getElementById('opt-flashbots').checked=cfg.useFlashbots;
+  if(cfg.contractAddress){
+    const c=cfg.contractAddress;
+    document.getElementById('ds-contract').textContent=c.slice(0,10)+'...'+c.slice(-6);
+    document.getElementById('ds-contract').style.color='var(--text)';
+    document.getElementById('ds-fn').textContent=cfg.mintFunction||'mint(uint256)';
+    document.getElementById('ds-qty').textContent=cfg.mintQuantity||2;
+  }
+}
+async function loadWallets(){
+  const cfg=getFormConfig();
+  if(!cfg.rpcUrl||!cfg.privateKeys.length){addLog('warn','Set RPC and keys first');return;}
+  addLog('info','Loading wallets...');
+  const r=await window.api.loadWallets({rpcUrl:cfg.rpcUrl,privateKeys:cfg.privateKeys});
+  if(r.error){addLog('error',r.error);return;}
+  const tbody=document.getElementById('wallet-tbody'); tbody.innerHTML='';
+  r.wallets.forEach((w,i)=>{
+    const b=w.status==='ready'?'<span class="badge badge-green">ready</span>':'<span class="badge badge-amber">low</span>';
+    tbody.innerHTML+=`<tr><td>${i+1}</td><td>${w.address.slice(0,10)}...${w.address.slice(-6)}</td><td>${parseFloat(w.balance).toFixed(4)} ETH</td><td>${w.nonce}</td><td>${b}</td></tr>`;
+  });
+  addLog('success',r.wallets.length+' wallet(s) loaded');
+}
+function addTxRow(tx){
+  const tbody=document.getElementById('tx-tbody');
+  if(tbody.querySelector('td[colspan]'))tbody.innerHTML='';
+  const time=new Date(tx.timestamp||Date.now()).toTimeString().slice(0,8);
+  const hash=tx.hash?`<span style="cursor:pointer;color:var(--gold)" onclick="window.api.openLink('https://etherscan.io/tx/${tx.hash}')">${tx.hash.slice(0,14)}...</span>`:'—';
+  const b=tx.status==='success'?'<span class="badge badge-green">confirmed</span>':'<span class="badge badge-red">failed</span>';
+  const row=document.createElement('tr');
+  row.innerHTML=`<td>${time}</td><td>${tx.address?tx.address.slice(0,10)+'...':'—'}</td><td>${hash}</td><td>${tx.block||'—'}</td><td>${tx.gasUsed?Number(tx.gasUsed).toLocaleString():'—'}</td><td>${b}</td>`;
+  tbody.insertBefore(row,tbody.firstChild);
+}
+
+// ━━━ GAS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+async function fetchGas(){
+  const cfg=getFormConfig();
+  if(!cfg.rpcUrl||!cfg.rpcUrl.startsWith('http')||cfg.rpcUrl.includes('YOUR_KEY'))return;
+  const r=await window.api.fetchGas({rpcUrl:cfg.rpcUrl});
+  if(r.error||!r.baseFee)return;
+  const base=parseFloat(r.baseFee), tip=parseFloat(cfg.priorityFeeGwei)||5;
+  const maxFee=(base*2+tip).toFixed(2);
+  const costEst=((parseFloat(maxFee)*150000)/1e9).toFixed(5);
+  const cap=parseFloat(cfg.maxGasPriceGwei)||100;
+  const pct=Math.min(100,(base/cap)*100);
+  gasHist.push(base); if(gasHist.length>30)gasHist.shift();
+  drawSpark(gasHist);
+  document.getElementById('ds-gas').textContent=base;
+  document.getElementById('g-base').textContent=base;
+  document.getElementById('g-max').textContent=maxFee;
+  document.getElementById('g-tip').textContent=tip;
+  document.getElementById('g-cost').textContent=costEst;
+  document.getElementById('g-cap-label').textContent='cap: '+cap+' Gwei';
+  document.getElementById('g-pct').textContent=pct.toFixed(0)+'% of cap used';
+  document.getElementById('tbGas').textContent=base+' gwei';
+  if(r.blockNumber)document.getElementById('tbBlock').textContent='#'+r.blockNumber.toLocaleString();
+  const badge=document.getElementById('gasBadge'), bar=document.getElementById('g-bar');
+  if(base<20){badge.textContent='LOW';badge.className='spark-badge sb-low';bar.style.background='var(--gold)';}
+  else if(base<60){badge.textContent='MED';badge.className='spark-badge sb-mid';bar.style.background='var(--warn)';}
+  else{badge.textContent='HIGH';badge.className='spark-badge sb-high';bar.style.background='var(--danger)';}
+  bar.style.width=pct+'%';
+  document.getElementById('gasBarFill').style.width=pct+'%';
+  const rec=document.getElementById('g-rec');
+  if(base<20)rec.innerHTML=`<span style="color:var(--success)">Gas is low</span> — great conditions. ${tip} Gwei tip is sufficient.`;
+  else if(base<60)rec.innerHTML=`<span style="color:var(--warn)">Moderate gas</span> — consider bumping tip to ${tip+3} Gwei for faster inclusion.`;
+  else rec.innerHTML=`<span style="color:var(--danger)">Gas is elevated</span> — approaching your cap. Consider waiting for base fee to drop.`;
+}
+
+loadConfig(); fetchGas(); setInterval(fetchGas,6000);
+addLog('info','Mint Bot ready');
+
+// Load security info into wallets page
+window.api.securityInfo().then(info => {
+  const sp = document.getElementById('secretsPath');
+  const cp = document.getElementById('configPath');
+  if (sp) sp.textContent = info.secretsPath;
+  if (cp) cp.textContent = info.configPath;
+}).catch(() => {});
+</script>
+</body>
+</html>
